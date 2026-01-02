@@ -189,7 +189,7 @@ export default function InstitutionPurchasePage() {
               <h1 className="text-3xl font-bold text-gray-900">Institution Premium</h1>
             </div>
             <p className="text-lg text-gray-700 leading-relaxed mb-6">
-              Give your entire institution the competitive edge. Track, monitor, and elevate every student's interview preparation journey from one powerful dashboard.
+              Give your entire institution the competitive edge. Track, monitor, and elevate every student&apos;s interview preparation journey from one powerful dashboard.
             </p>
 
             <div className="bg-indigo-50 border-l-4 border-indigo-600 p-6 rounded-r-lg">
@@ -200,7 +200,7 @@ export default function InstitutionPurchasePage() {
               <ul className="space-y-3 text-gray-700">
                 <li className="flex items-start gap-2">
                   <span className="text-indigo-600 mt-1">•</span>
-                  <span>Unified dashboard showing all students using your institution's email domain</span>
+                  <span>Unified dashboard showing all students using your institution&apos;s email domain</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-indigo-600 mt-1">•</span>

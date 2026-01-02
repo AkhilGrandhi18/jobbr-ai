@@ -21,7 +21,8 @@ export function createServerClient() {
     return supabase;
   }
   
-  return createClient(supabaseUrl, serviceRoleKey, {
+  // We've already validated supabaseUrl at module level, so it's safe to assert
+  return createClient(supabaseUrl!, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false

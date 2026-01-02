@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { User, LogOut } from "lucide-react";
 import { isAuthenticated, getCurrentUser, signOut } from "@/lib/auth";
 import { getUserProfile } from "@/lib/profile";
@@ -58,10 +59,13 @@ export default function ProfileIcon() {
         aria-label="Profile menu"
       >
         {profilePicture ? (
-          <img
+          <Image
             src={profilePicture}
             alt="Profile"
-            className="w-8 h-8 rounded-full object-cover border-2 border-indigo-500"
+            width={32}
+            height={32}
+            className="rounded-full object-cover border-2 border-indigo-500"
+            unoptimized
           />
         ) : (
           <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold">

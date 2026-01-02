@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { isAuthenticated, getCurrentUser } from "@/lib/auth";
@@ -163,10 +164,13 @@ export default function ProfilePage() {
               {/* Profile Picture */}
               <div className="relative">
                 {profile?.profile_picture_url ? (
-                  <img
+                  <Image
                     src={profile.profile_picture_url}
                     alt="Profile"
-                    className="w-32 h-32 rounded-full object-cover border-4 border-indigo-500"
+                    width={128}
+                    height={128}
+                    className="rounded-full object-cover border-4 border-indigo-500"
+                    unoptimized
                   />
                 ) : (
                   <div className="w-32 h-32 rounded-full bg-indigo-600 flex items-center justify-center text-white text-4xl font-bold border-4 border-indigo-500">

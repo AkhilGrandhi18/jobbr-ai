@@ -103,7 +103,7 @@ export default function InstitutionDashboard() {
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">Dashboard features coming soon</p>
             <p className="text-gray-400 mt-2">
-              Once your subscription is active, you'll be able to view detailed student analytics and performance metrics here.
+              Once your subscription is active, you&apos;ll be able to view detailed student analytics and performance metrics here.
             </p>
           </div>
         </div>

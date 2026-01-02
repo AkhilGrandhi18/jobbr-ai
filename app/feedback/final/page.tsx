@@ -90,9 +90,9 @@ export default function FinalFeedbackPage() {
         await saveExamResult({
           sessionId: data.id,
           overallScore: feedback.readinessScore || 0,
-          writtenScore,
-          technicalScore,
-          behavioralScore,
+          writtenScore: writtenScore ?? undefined,
+          technicalScore: technicalScore ?? undefined,
+          behavioralScore: behavioralScore ?? undefined,
           topicsCovered: {
             written: data.rounds?.written?.evaluation?.weakAreas || [],
             technical: data.rounds?.technical?.evaluation?.weaknesses || [],

@@ -199,7 +199,7 @@ export default function WrittenTestPage() {
       }, 1000);
       return () => clearInterval(timer);
     }
-  }, [timeLeft, handleSubmit]);
+  }, [timeLeft, handleSubmit, testData, isSubmitting]);
 
   const handleAnswer = async (questionId: string, answer: string) => {
     const newAnswers = { ...answers, [questionId]: answer };
