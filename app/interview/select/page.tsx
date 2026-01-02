@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getSessionData } from "@/lib/utils";
+import Header from "@/app/components/Header";
 import Link from "next/link";
 import { 
   FileText, 
@@ -23,21 +24,24 @@ export default function SelectRoundPage() {
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
 
   useEffect(() => {
-    const data = getSessionData();
-    if (!data) {
-      router.push("/setup");
-      return;
-    }
-    setSessionData(data);
-    
-    // Check which rounds are completed
-    if (data.rounds) {
-      const completed = new Set<string>();
-      if (data.rounds.written?.completed) completed.add("written");
-      if (data.rounds.technical?.completed) completed.add("technical");
-      if (data.rounds.behavioral?.completed) completed.add("behavioral");
-      setCompletedRounds(completed);
-    }
+    const loadSession = async () => {
+      const data = await getSessionData();
+      if (!data) {
+        router.push("/setup");
+        return;
+      }
+      setSessionData(data);
+      
+      // Check which rounds are completed
+      if (data.rounds) {
+        const completed = new Set<string>();
+        if (data.rounds.written?.completed) completed.add("written");
+        if (data.rounds.technical?.completed) completed.add("technical");
+        if (data.rounds.behavioral?.completed) completed.add("behavioral");
+        setCompletedRounds(completed);
+      }
+    };
+    loadSession();
   }, [router]);
 
   const rounds = [
@@ -103,7 +107,9 @@ export default function SelectRoundPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-12 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      <Header />
+      <div className="py-12 px-4">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <motion.div
@@ -287,6 +293,7 @@ export default function SelectRoundPage() {
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
       </div>
     </div>
   );

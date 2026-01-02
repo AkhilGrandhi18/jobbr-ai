@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { getSessionData, saveSessionData } from "@/lib/utils";
+import ProfileIcon from "@/app/components/ProfileIcon";
 
 interface Message {
   role: "user" | "assistant";
@@ -22,7 +23,7 @@ export default function TechnicalInterviewPage() {
   const startInterview = useCallback(async () => {
     setIsLoading(true);
     try {
-      const data = getSessionData();
+      const data = await getSessionData();
       if (!data) {
         router.push("/setup");
         return;
@@ -80,7 +81,7 @@ export default function TechnicalInterviewPage() {
           { role: "assistant", content: fallbackMessage },
         ];
         setMessages(newMessages);
-        saveSessionData({
+        await saveSessionData({
           rounds: {
             ...data?.rounds,
             technical: {
@@ -97,7 +98,7 @@ export default function TechnicalInterviewPage() {
       ];
       setMessages(newMessages);
 
-      saveSessionData({
+      await saveSessionData({
         rounds: {
           ...data?.rounds,
           technical: {
@@ -115,14 +116,14 @@ export default function TechnicalInterviewPage() {
       
       // Optionally, try to use a fallback to at least start the interview
       try {
-        const data = getSessionData();
+        const data = await getSessionData();
         if (data) {
           const fallbackMessage = "Hello! Let's begin the technical interview. Can you tell me about your experience with the technologies listed in your resume?";
           const newMessages: Message[] = [
             { role: "assistant", content: fallbackMessage },
           ];
           setMessages(newMessages);
-          saveSessionData({
+          await saveSessionData({
             rounds: {
               ...data?.rounds,
               technical: {
@@ -145,7 +146,7 @@ export default function TechnicalInterviewPage() {
     setIsComplete(true);
 
     try {
-      const data = getSessionData();
+      const data = await getSessionData();
       if (!data) {
         router.push("/setup");
         return;
@@ -214,7 +215,7 @@ export default function TechnicalInterviewPage() {
         }
       }
 
-      saveSessionData({
+      await saveSessionData({
         rounds: {
           ...data?.rounds,
           technical: {
@@ -232,21 +233,24 @@ export default function TechnicalInterviewPage() {
   }, [isComplete, messages, router]);
 
   useEffect(() => {
-    const data = getSessionData();
-    if (!data) {
-      router.push("/setup");
-      return;
-    }
-    setSessionData(data);
+    const loadSession = async () => {
+      const data = await getSessionData();
+      if (!data) {
+        router.push("/setup");
+        return;
+      }
+      setSessionData(data);
 
-    // Check if interview already started
-    if (data?.rounds?.technical?.messages) {
-      setMessages(data?.rounds?.technical?.messages);
-      setIsComplete(data?.rounds?.technical?.completed || false);
-    } else {
-      // Start interview
-      startInterview();
-    }
+      // Check if interview already started
+      if (data?.rounds?.technical?.messages) {
+        setMessages(data?.rounds?.technical?.messages);
+        setIsComplete(data?.rounds?.technical?.completed || false);
+      } else {
+        // Start interview
+        startInterview();
+      }
+    };
+    loadSession();
   }, [router, startInterview]);
 
   useEffect(() => {
@@ -271,7 +275,7 @@ export default function TechnicalInterviewPage() {
     setIsLoading(true);
 
     try {
-      const data = getSessionData();
+      const data = await getSessionData();
       if (!data) {
         router.push("/setup");
         return;
@@ -315,11 +319,11 @@ export default function TechnicalInterviewPage() {
       // Count assistant messages (questions asked)
       const questionCount = updatedMessages.filter(m => m.role === "assistant").length;
 
-      // After 7 questions, automatically complete the interview
-      if (questionCount >= 7 || result.isComplete || result.evaluation) {
+      // After 3 questions, automatically complete the interview
+      if (questionCount >= 3 || result.isComplete || result.evaluation) {
         handleComplete(result.evaluation);
       } else {
-        saveSessionData({
+        await saveSessionData({
           rounds: {
             ...data?.rounds,
             technical: {
@@ -350,8 +354,13 @@ export default function TechnicalInterviewPage() {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-4xl mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold text-gray-900">Technical Interview</h1>
-          <p className="text-sm text-gray-700 font-medium">7 questions • Maximum duration: 3 minutes</p>
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Technical Interview</h1>
+              <p className="text-sm text-gray-700 font-medium">3 questions • Maximum duration: 3 minutes</p>
+            </div>
+            <ProfileIcon />
+          </div>
         </div>
       </div>
 
@@ -363,7 +372,7 @@ export default function TechnicalInterviewPage() {
             )}
             {messages.length > 0 && (
               <div className="text-center text-sm text-gray-600 mb-2">
-                Question {messages.filter(m => m.role === "assistant").length} of 7
+                Question {messages.filter(m => m.role === "assistant").length} of 3
               </div>
             )}
             {messages

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { getSessionData, saveSessionData } from "@/lib/utils";
+import ProfileIcon from "@/app/components/ProfileIcon";
 
 interface Message {
   role: "user" | "assistant";
@@ -22,7 +23,7 @@ export default function BehavioralInterviewPage() {
   const startInterview = useCallback(async () => {
     setIsLoading(true);
     try {
-      const data = getSessionData();
+      const data = await getSessionData();
       if (!data) {
         router.push("/setup");
         return;
@@ -79,7 +80,7 @@ export default function BehavioralInterviewPage() {
           { role: "assistant", content: fallbackMessage },
         ];
         setMessages(newMessages);
-        saveSessionData({
+        await saveSessionData({
           rounds: {
             ...data?.rounds,
             behavioral: {
@@ -96,7 +97,7 @@ export default function BehavioralInterviewPage() {
       ];
       setMessages(newMessages);
 
-      saveSessionData({
+      await saveSessionData({
         rounds: {
           ...data?.rounds,
           behavioral: {
@@ -114,14 +115,14 @@ export default function BehavioralInterviewPage() {
       
       // Optionally, try to use a fallback to at least start the interview
       try {
-        const data = getSessionData();
+        const data = await getSessionData();
         if (data) {
           const fallbackMessage = "Hello! Let's begin the behavioral interview. Tell me about a time when you faced a significant challenge at work. How did you handle it?";
           const newMessages: Message[] = [
             { role: "assistant", content: fallbackMessage },
           ];
           setMessages(newMessages);
-          saveSessionData({
+          await saveSessionData({
             rounds: {
               ...data?.rounds,
               behavioral: {
@@ -144,7 +145,7 @@ export default function BehavioralInterviewPage() {
     setIsComplete(true);
 
     try {
-      const data = getSessionData();
+      const data = await getSessionData();
 
       if (!evaluation) {
         try {
@@ -207,7 +208,7 @@ export default function BehavioralInterviewPage() {
         }
       }
 
-      saveSessionData({
+      await saveSessionData({
         rounds: {
           ...data?.rounds,
           behavioral: {
@@ -225,19 +226,22 @@ export default function BehavioralInterviewPage() {
   }, [isComplete, messages, router]);
 
   useEffect(() => {
-    const data = getSessionData();
-    if (!data) {
-      router.push("/setup");
-      return;
-    }
-    setSessionData(data);
+    const loadSession = async () => {
+      const data = await getSessionData();
+      if (!data) {
+        router.push("/setup");
+        return;
+      }
+      setSessionData(data);
 
-    if (data?.rounds?.behavioral?.messages) {
-      setMessages(data?.rounds?.behavioral?.messages);
-      setIsComplete(data?.rounds?.behavioral?.completed || false);
-    } else {
-      startInterview();
-    }
+      if (data?.rounds?.behavioral?.messages) {
+        setMessages(data?.rounds?.behavioral?.messages);
+        setIsComplete(data?.rounds?.behavioral?.completed || false);
+      } else {
+        startInterview();
+      }
+    };
+    loadSession();
   }, [router, startInterview]);
 
   useEffect(() => {
@@ -261,7 +265,7 @@ export default function BehavioralInterviewPage() {
     setIsLoading(true);
 
     try {
-      const data = getSessionData();
+      const data = await getSessionData();
       const conversationHistory = newMessages.map((m) => ({
         role: m.role,
         content: m.content,
@@ -300,11 +304,11 @@ export default function BehavioralInterviewPage() {
       // Count assistant messages (questions asked)
       const questionCount = updatedMessages.filter(m => m.role === "assistant").length;
 
-      // After 7 questions, automatically complete the interview
-      if (questionCount >= 7 || result.isComplete || result.evaluation) {
+      // After 3 questions, automatically complete the interview
+      if (questionCount >= 3 || result.isComplete || result.evaluation) {
         handleComplete(result.evaluation);
       } else {
-        saveSessionData({
+        await saveSessionData({
           rounds: {
             ...data?.rounds,
             behavioral: {
@@ -335,8 +339,13 @@ export default function BehavioralInterviewPage() {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-4xl mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold text-gray-900">HR/Behavioral Interview</h1>
-          <p className="text-sm text-gray-700 font-medium">Maximum duration: 3 minutes</p>
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">HR/Behavioral Interview</h1>
+              <p className="text-sm text-gray-700 font-medium">3 questions • Maximum duration: 3 minutes</p>
+            </div>
+            <ProfileIcon />
+          </div>
         </div>
       </div>
 
@@ -348,7 +357,7 @@ export default function BehavioralInterviewPage() {
             )}
             {messages.length > 0 && (
               <div className="text-center text-sm text-gray-600 mb-2">
-                Question {messages.filter(m => m.role === "assistant").length} of 7
+                Question {messages.filter(m => m.role === "assistant").length} of 3
               </div>
             )}
             {messages

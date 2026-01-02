@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { getSessionData, saveSessionData } from "@/lib/utils";
 import { ErrorBoundary } from "@/app/components/ErrorBoundary";
+import ProfileIcon from "@/app/components/ProfileIcon";
 
 interface Question {
   question: string;
@@ -60,8 +61,8 @@ export default function WrittenTestPage() {
       // #endregion
 
       // Save results
-      const data = getSessionData();
-      saveSessionData({
+      const data = await getSessionData();
+      await saveSessionData({
         rounds: {
           ...data?.rounds,
           written: {
@@ -87,7 +88,7 @@ export default function WrittenTestPage() {
     setIsLoading(true);
     try {
       // Check if test already exists in session
-      const data = getSessionData();
+      const data = await getSessionData();
       if (data?.rounds?.written?.questions) {
         setTestData(data.rounds.written.questions);
         setAnswers(data.rounds.written.answers || {});
@@ -148,7 +149,7 @@ export default function WrittenTestPage() {
       setTestData(test);
 
       // Save to session
-      saveSessionData({
+      await saveSessionData({
         rounds: {
           ...data?.rounds,
           written: {
@@ -168,15 +169,18 @@ export default function WrittenTestPage() {
   }, []);
 
   useEffect(() => {
-    const data = getSessionData();
-    if (!data) {
-      router.push("/setup");
-      return;
-    }
-    setSessionData(data);
+    const loadSession = async () => {
+      const data = await getSessionData();
+      if (!data) {
+        router.push("/setup");
+        return;
+      }
+      setSessionData(data);
 
-    // Load or generate test
-    loadTest();
+      // Load or generate test
+      loadTest();
+    };
+    loadSession();
   }, [router, loadTest]);
 
   useEffect(() => {
@@ -197,13 +201,13 @@ export default function WrittenTestPage() {
     }
   }, [timeLeft, handleSubmit]);
 
-  const handleAnswer = (questionId: string, answer: string) => {
+  const handleAnswer = async (questionId: string, answer: string) => {
     const newAnswers = { ...answers, [questionId]: answer };
     setAnswers(newAnswers);
 
     // Auto-save
-    const data = getSessionData();
-    saveSessionData({
+    const data = await getSessionData();
+    await saveSessionData({
       rounds: {
         ...data?.rounds,
         written: {
@@ -296,11 +300,12 @@ export default function WrittenTestPage() {
               The test data structure is invalid. Please try loading the test again.
             </p>
             <button
-              onClick={() => {
-                const data = getSessionData();
+              onClick={async () => {
+                const data = await getSessionData();
                 if (data?.rounds?.written) {
-                  delete data.rounds.written.questions;
-                  saveSessionData(data);
+                  const updatedRounds = { ...data.rounds };
+                  delete updatedRounds.written.questions;
+                  await saveSessionData({ rounds: updatedRounds });
                 }
                 window.location.reload();
               }}
@@ -327,11 +332,12 @@ export default function WrittenTestPage() {
               No questions found for the {currentSection} section. Please try reloading the test.
             </p>
             <button
-              onClick={() => {
-                const data = getSessionData();
+              onClick={async () => {
+                const data = await getSessionData();
                 if (data?.rounds?.written) {
-                  delete data.rounds.written.questions;
-                  saveSessionData(data);
+                  const updatedRounds = { ...data.rounds };
+                  delete updatedRounds.written.questions;
+                  await saveSessionData({ rounds: updatedRounds });
                 }
                 window.location.reload();
               }}
@@ -353,8 +359,13 @@ export default function WrittenTestPage() {
         <div className="max-w-4xl mx-auto">
         <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
           <div className="flex justify-between items-center mb-4">
-            <h1 className="text-2xl font-bold text-gray-900">Written Test</h1>
-            <div className="text-2xl font-mono font-bold text-red-600">
+            <div className="flex-1">
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold text-gray-900">Written Test</h1>
+                <ProfileIcon />
+              </div>
+            </div>
+            <div className="text-2xl font-mono font-bold text-red-600 ml-4">
               {formatTime(timeLeft)}
             </div>
           </div>

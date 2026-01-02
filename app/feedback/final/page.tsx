@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getSessionData, clearSessionData } from "@/lib/utils";
+import { getSessionData, clearSessionData, saveSessionData } from "@/lib/utils";
+import { saveExamResult } from "@/lib/profile";
+import Header from "@/app/components/Header";
 import Link from "next/link";
 
 export default function FinalFeedbackPage() {
@@ -12,21 +14,24 @@ export default function FinalFeedbackPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const data = getSessionData();
-    if (!data) {
-      router.push("/setup");
-      return;
-    }
+    const loadSession = async () => {
+      const data = await getSessionData();
+      if (!data) {
+        router.push("/setup");
+        return;
+      }
 
-    // Check if all rounds are completed
-    const rounds = data.rounds || {};
-    if (!rounds.written?.completed || !rounds.technical?.completed || !rounds.behavioral?.completed) {
-      router.push("/interview/select");
-      return;
-    }
+      // Check if all rounds are completed
+      const rounds = data.rounds || {};
+      if (!rounds.written?.completed || !rounds.technical?.completed || !rounds.behavioral?.completed) {
+        router.push("/interview/select");
+        return;
+      }
 
-    setSessionData(data);
-    loadFinalFeedback(data);
+      setSessionData(data);
+      loadFinalFeedback(data);
+    };
+    loadSession();
   }, [router]);
 
   const loadFinalFeedback = async (data: any) => {
@@ -52,8 +57,50 @@ export default function FinalFeedbackPage() {
       setFinalFeedback(feedback);
 
       // Save to session
-      const updated = { ...data, finalFeedback: feedback };
-      localStorage.setItem("interviewSession", JSON.stringify(updated));
+      await saveSessionData({ finalFeedback: feedback });
+
+      // Save exam result to database
+      if (data.id) {
+        const writtenScore = data.rounds?.written?.evaluation?.scores 
+          ? Math.round(
+              (data.rounds.written.evaluation.scores.aptitude || 0 +
+               data.rounds.written.evaluation.scores.dsa || 0 +
+               data.rounds.written.evaluation.scores.fundamentals || 0) / 3
+            )
+          : null;
+        
+        const technicalScore = data.rounds?.technical?.evaluation?.scores
+          ? Math.round(
+              (data.rounds.technical.evaluation.scores.dsa || 0 +
+               data.rounds.technical.evaluation.scores.fundamentals || 0 +
+               data.rounds.technical.evaluation.scores.problemSolving || 0 +
+               data.rounds.technical.evaluation.scores.communication || 0) / 4
+            )
+          : null;
+
+        const behavioralScore = data.rounds?.behavioral?.evaluation?.scores
+          ? Math.round(
+              (data.rounds.behavioral.evaluation.scores.communication || 0 +
+               data.rounds.behavioral.evaluation.scores.behavioral || 0 +
+               data.rounds.behavioral.evaluation.scores.confidence || 0 +
+               data.rounds.behavioral.evaluation.scores.culturalFit || 0) / 4
+            )
+          : null;
+
+        await saveExamResult({
+          sessionId: data.id,
+          overallScore: feedback.readinessScore || 0,
+          writtenScore,
+          technicalScore,
+          behavioralScore,
+          topicsCovered: {
+            written: data.rounds?.written?.evaluation?.weakAreas || [],
+            technical: data.rounds?.technical?.evaluation?.weaknesses || [],
+            behavioral: data.rounds?.behavioral?.evaluation?.weaknesses || [],
+          },
+          feedbackSummary: feedback.overallAssessment || "",
+        });
+      }
     } catch (error) {
       console.error("Error loading final feedback:", error);
       alert("Failed to load final feedback. Please try again.");
@@ -83,7 +130,9 @@ export default function FinalFeedbackPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      <Header />
+      <div className="py-12 px-4">
       <div className="max-w-5xl mx-auto">
         <h1 className="text-4xl font-bold text-gray-900 mb-8 text-center">
           Final Interview Feedback Dashboard
@@ -170,6 +219,7 @@ export default function FinalFeedbackPage() {
             Your session data has been cleared. Thank you for using Jobbr AI!
           </p>
         </div>
+      </div>
       </div>
     </div>
   );

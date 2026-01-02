@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getSessionData } from "@/lib/utils";
+import Header from "@/app/components/Header";
 import Link from "next/link";
 
 export default function TechnicalFeedbackPage() {
@@ -10,17 +11,20 @@ export default function TechnicalFeedbackPage() {
   const [evaluation, setEvaluation] = useState<any>(null);
 
   useEffect(() => {
-    const data = getSessionData();
-    if (!data) {
-      router.push("/setup");
-      return;
-    }
+    const loadSession = async () => {
+      const data = await getSessionData();
+      if (!data) {
+        router.push("/setup");
+        return;
+      }
 
-    if (data.rounds?.technical?.evaluation) {
-      setEvaluation(data.rounds.technical.evaluation);
-    } else {
-      router.push("/interview/technical");
-    }
+      if (data.rounds?.technical?.evaluation) {
+        setEvaluation(data.rounds.technical.evaluation);
+      } else {
+        router.push("/interview/technical");
+      }
+    };
+    loadSession();
   }, [router]);
 
   if (!evaluation) {
@@ -37,7 +41,9 @@ export default function TechnicalFeedbackPage() {
   const feedback = evaluation.feedback || {};
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      <Header />
+      <div className="py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-bold text-gray-900 mb-8">Technical Interview Feedback</h1>
 
@@ -137,6 +143,7 @@ export default function TechnicalFeedbackPage() {
             View Final Dashboard
           </Link>
         </div>
+      </div>
       </div>
     </div>
   );
